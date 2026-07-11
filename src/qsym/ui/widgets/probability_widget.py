@@ -6,6 +6,7 @@ from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
 from matplotlib.figure import Figure
 from PySide6.QtWidgets import QVBoxLayout, QWidget
 
+from qsym.ui.theme import Theme
 from qsym.visualization.probability_renderer import ProbabilityRenderer
 
 
@@ -22,6 +23,12 @@ class ProbabilityWidget(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self._canvas)
+
+    def set_theme(self, theme: Theme) -> None:
+        """Apply visualization colors."""
+        self._renderer.set_theme(theme)
+        self._figure.set_facecolor(theme.window)
+        self._canvas.draw_idle()
 
     def update_probabilities(self, probabilities: tuple[float, float]) -> None:
         """Update the probability chart."""

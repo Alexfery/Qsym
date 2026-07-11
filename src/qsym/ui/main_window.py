@@ -5,15 +5,24 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable
 
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QAction, QKeySequence
-from PySide6.QtWidgets import QMainWindow, QSplitter, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QApplication,
+    QCheckBox,
+    QHBoxLayout,
+    QMainWindow,
+    QSplitter,
+    QVBoxLayout,
+    QWidget,
+)
 
 from qsym.application.animation_controller import AnimationController, AnimationFrame
 from qsym.application.commands import GateTransition
 from qsym.application.simulator import Simulator
 from qsym.domain.math_utils import RealVector
 from qsym.infrastructure.settings import AppSettings
+from qsym.ui.theme import ThemeName, apply_theme, get_theme
 from qsym.ui.widgets.bloch_widget import BlochWidget
 from qsym.ui.widgets.gate_panel import GatePanel
 from qsym.ui.widgets.history_widget import HistoryWidget
@@ -45,6 +54,7 @@ class MainWindow(QMainWindow):
         self._frame_index = 0
         self._active_transition: GateTransition | None = None
         self._paused = False
+        self._theme_name: ThemeName = "dark"
 
         self.setWindowTitle("QSym - Interactive Single-Qubit Gate Simulator")
         self.resize(1300, 820)
@@ -54,15 +64,25 @@ class MainWindow(QMainWindow):
         self._probability_widget = ProbabilityWidget()
         self._state_panel = StatePanel()
         self._history_widget = HistoryWidget()
+        self._theme_switch = QCheckBox("Dark theme")
+        self._theme_switch.setChecked(True)
+        self._theme_switch.setToolTip("Toggle dark and light theme")
 
         self._build_layout()
         self._connect_signals()
         self._install_shortcuts()
+        self._apply_visual_theme()
         self._refresh_all()
 
     def _build_layout(self) -> None:
         central = QWidget()
         main_layout = QVBoxLayout(central)
+        theme_bar = QWidget()
+        theme_layout = QHBoxLayout(theme_bar)
+        theme_layout.setContentsMargins(0, 0, 0, 0)
+        theme_layout.addStretch(1)
+        theme_layout.addWidget(self._theme_switch, alignment=Qt.AlignmentFlag.AlignRight)
+
         splitter = QSplitter()
 
         left = QWidget()
@@ -83,6 +103,7 @@ class MainWindow(QMainWindow):
         splitter.addWidget(right)
         splitter.setSizes([260, 760, 320])
 
+        main_layout.addWidget(theme_bar)
         main_layout.addWidget(splitter, stretch=1)
         main_layout.addWidget(self._history_widget)
         self.setCentralWidget(central)
@@ -94,6 +115,7 @@ class MainWindow(QMainWindow):
         self._gate_panel.redo_requested.connect(self._on_redo)
         self._gate_panel.measure_requested.connect(self._on_measure)
         self._gate_panel.pause_requested.connect(self._toggle_pause)
+        self._theme_switch.toggled.connect(self._on_theme_toggled)
 
     def _install_shortcuts(self) -> None:
         shortcuts: list[tuple[str, QKeySequence.StandardKey | QKeySequence, Callable[[], None]]] = [
@@ -107,6 +129,25 @@ class MainWindow(QMainWindow):
             action.setShortcut(sequence)
             action.triggered.connect(callback)
             self.addAction(action)
+
+    def _on_theme_toggled(self, checked: bool) -> None:
+        theme_name: ThemeName = "dark" if checked else "light"
+        if theme_name == self._theme_name:
+            return
+        self._theme_name = theme_name
+        app = QApplication.instance()
+        if isinstance(app, QApplication):
+            theme = apply_theme(app, self._theme_name)
+        else:
+            theme = get_theme(self._theme_name)
+        self._bloch_widget.set_theme(theme)
+        self._probability_widget.set_theme(theme)
+        self._refresh_all()
+
+    def _apply_visual_theme(self) -> None:
+        theme = get_theme(self._theme_name)
+        self._bloch_widget.set_theme(theme)
+        self._probability_widget.set_theme(theme)
 
     def _on_gate_requested(self, gate_key: str, angle: object) -> None:
         if self._timer.isActive():

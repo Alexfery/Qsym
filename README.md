@@ -18,6 +18,7 @@ deterministic tests.
 - Parameterized rotations: Rx, Ry, Rz.
 - Live probability chart for measuring `|0>` and `|1>`.
 - Undo, redo, reset, measurement collapse, and gate-history timeline.
+- Runtime dark/light theme switch for the Qt shell and embedded charts.
 - pytest, ruff, mypy, coverage, and GitHub Actions configuration.
 
 ## Screenshots
@@ -124,6 +125,7 @@ python -m mypy src tests
 - Reset returns to `|0>`.
 - Undo and redo traverse gate and measurement history.
 - Measure collapses the state to `|0>` or `|1>`.
+- Dark theme toggles between dark and light UI colors.
 - `Ctrl+Z`: undo.
 - `Ctrl+Y`: redo.
 - `R`: reset.

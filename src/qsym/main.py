@@ -9,7 +9,7 @@ from PySide6.QtWidgets import QApplication
 
 from qsym.infrastructure.logging_config import configure_logging
 from qsym.ui.main_window import MainWindow
-from qsym.ui.theme import apply_dark_theme
+from qsym.ui.theme import apply_theme
 
 
 def main() -> int:
@@ -20,7 +20,7 @@ def main() -> int:
     app = QApplication(sys.argv)
     app.setApplicationName("QSym")
     app.setOrganizationName("QSym")
-    apply_dark_theme(app)
+    apply_theme(app, "dark")
 
     window = MainWindow()
     window.show()
