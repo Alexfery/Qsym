@@ -1,64 +1,73 @@
 # QSym
 
 QSym is an interactive desktop simulator for learning and inspecting
-single-qubit gates on a 3D Bloch sphere. It is built as a portfolio-grade
-Python project rather than a disposable script: the quantum engine is separate
-from the GUI, the gate catalog is extensible, and the mathematics is covered by
+single-qubit gates on a 3D Bloch sphere. The quantum engine is separate from the
+GUI, the gate catalog is extensible, and the mathematics is covered by
 deterministic tests.
 
-## Key Features
+## Quick Start
 
-- Windows-native PySide6 desktop interface.
-- Matplotlib 3D Bloch sphere embedded in Qt.
-- Live state arrow, current gate trajectory, and canonical state labels.
-- NumPy implementation of single-qubit state vectors, probabilities, Bloch
-  coordinates, gates, and computational-basis measurement.
-- Exact final gate application plus SU(2)-based fractional animation frames.
-- Fixed gates: I, X, Y, Z, H, S, Sdg, T, Tdg.
-- Parameterized rotations: Rx, Ry, Rz.
-- Live probability chart for measuring `|0>` and `|1>`.
-- Undo, redo, reset, measurement collapse, and gate-history timeline.
-- Runtime dark/light theme switch for the Qt shell and embedded charts.
-- pytest, ruff, mypy, coverage, and GitHub Actions configuration.
+Requires Python 3.11+ (via `PATH` or the `py` launcher). From PowerShell in the
+project folder:
 
-## Screenshots
+```powershell
+.\setup.ps1   # create .venv and install everything (run once)
+.\run.ps1     # launch the app
+```
 
-Screenshots will be added after the first packaged Windows build.
+Helper scripts:
 
-- Main Bloch sphere workspace: placeholder
-- Gate controls and state analysis: placeholder
-- Measurement collapse example: placeholder
+- `.\setup.ps1` — creates `.venv` and installs QSym with dev dependencies. Safe
+  to re-run; pass `-Recreate` to rebuild from scratch.
+- `.\run.ps1` — launches the app (auto-runs setup if `.venv` is missing).
+- `.\validate.ps1` — runs the quality gate: pytest, ruff, format check, mypy.
 
-## Architecture Overview
+If PowerShell blocks the scripts, allow them for the session:
+`Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`.
+
+## Features
+
+- Windows-native PySide6 interface with a Matplotlib 3D Bloch sphere embedded
+  in Qt.
+- Live state arrow, gate trajectory, canonical state labels, and a `|0>`/`|1>`
+  measurement-probability chart.
+- Fixed gates (I, X, Y, Z, H, S, Sdg, T, Tdg) and parameterized rotations
+  (Rx, Ry, Rz).
+- Exact gate application plus SU(2)-based fractional animation frames.
+- Undo, redo, reset, measurement collapse, and a gate-history timeline.
+- Runtime dark/light theme switch for the shell and embedded charts.
+
+## Controls
+
+- Gate buttons apply fixed gates; rotation controls take degrees, radians, or
+  pi multiples.
+- Measure collapses the state to `|0>` or `|1>`; Reset returns to `|0>`.
+- `Ctrl+Z` undo, `Ctrl+Y` redo, `R` reset, `Space` pause/resume animation.
+
+## Architecture
 
 The project uses a `src` layout:
 
-- `qsym.domain`: pure quantum mathematics and value objects.
-- `qsym.application`: simulator state, history, commands, and animation frames.
-- `qsym.visualization`: Matplotlib renderers.
-- `qsym.ui`: PySide6 widgets and main window.
-- `qsym.infrastructure`: settings and logging.
+- `qsym.domain` — pure quantum mathematics and value objects.
+- `qsym.application` — simulator state, history, commands, animation frames.
+- `qsym.visualization` — Matplotlib renderers.
+- `qsym.ui` — PySide6 widgets and main window.
+- `qsym.infrastructure` — settings and logging.
 
-UI widgets do not own quantum truth. They ask the application simulator to apply
-gates, measure, reset, undo, and redo. This keeps future backends such as Qiskit
-validation, OpenQASM import, or multi-qubit engines possible without rewriting
-the desktop shell.
+UI widgets do not own quantum truth: they ask the application simulator to apply
+gates, measure, reset, undo, and redo. This keeps future backends (Qiskit
+validation, OpenQASM import, multi-qubit engines) possible without rewriting the
+desktop shell.
 
-## Mathematical Overview
+Design notes: the core simulator uses NumPy directly rather than Qiskit; gate
+metadata lives in a registry so new gates need no main-window changes;
+measurement takes injectable randomness for deterministic tests; and history is
+snapshot-based for reliable undo/redo.
 
-QSym represents a qubit as:
+## Mathematics
 
-```text
-|psi> = alpha|0> + beta|1>
-```
-
-with:
-
-```text
-|alpha|^2 + |beta|^2 = 1
-```
-
-The Bloch coordinates are computed directly:
+A qubit is `|psi> = alpha|0> + beta|1>` with `|alpha|^2 + |beta|^2 = 1`. Bloch
+coordinates are computed directly:
 
 ```text
 x = 2 Re(conj(alpha) beta)
@@ -66,27 +75,13 @@ y = 2 Im(conj(alpha) beta)
 z = |alpha|^2 - |beta|^2
 ```
 
-Rotation animation uses fractional SU(2) evolution:
+Rotation animation uses fractional SU(2) evolution,
+`U(t) = cos(t angle/2) I - i sin(t angle/2) (n . sigma)`, while the exact final
+state is still computed from the gate matrix to avoid visual drift.
 
-```text
-U(t) = cos(t angle / 2) I - i sin(t angle / 2) (n . sigma)
-```
+## Development
 
-The exact final state is still calculated from the gate matrix, avoiding visual
-drift from animation frames.
-
-## Windows Setup
-
-From PowerShell in the project folder:
-
-```powershell
-py -3.11 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-python -m pip install -e ".[dev]"
-```
-
-If `py -3.11` is unavailable, use any installed Python 3.11 or newer:
+Manual environment setup (equivalent to `setup.ps1`):
 
 ```powershell
 python -m venv .venv
@@ -95,56 +90,21 @@ python -m pip install --upgrade pip
 python -m pip install -e ".[dev]"
 ```
 
-## PyCharm Setup
-
-1. Open the repository folder in PyCharm.
-2. Set the interpreter to `.venv\Scripts\python.exe`.
-3. Mark `src` as a Sources Root if PyCharm does not detect it automatically.
-4. Use the run command `python -m qsym`.
-
-## Run
+Run and validate:
 
 ```powershell
-.\.venv\Scripts\Activate.ps1
 python -m qsym
-```
-
-## Validate
-
-```powershell
 python -m pytest
 python -m ruff check .
 python -m ruff format --check .
 python -m mypy src tests
 ```
 
-## Controls
-
-- Gate buttons apply fixed gates: I, X, Y, Z, H, S, Sdg, T, Tdg.
-- Rotation controls apply Rx, Ry, or Rz with degrees, radians, or pi multiples.
-- Reset returns to `|0>`.
-- Undo and redo traverse gate and measurement history.
-- Measure collapses the state to `|0>` or `|1>`.
-- Dark theme toggles between dark and light UI colors.
-- `Ctrl+Z`: undo.
-- `Ctrl+Y`: redo.
-- `R`: reset.
-- `Space`: pause or resume an active animation.
-
-## Engineering Decisions
-
-- The core simulator does not depend on Qiskit. NumPy is used directly to show
-  the single-qubit linear algebra.
-- Gate metadata lives in a registry, so new gates do not require main-window
-  changes.
-- Measurement has injectable randomness for deterministic tests.
-- History is snapshot-based for clarity and reliable undo/redo.
-- The renderer is designed around Bloch vectors, so future mixed-state support
-  can place vectors inside the sphere.
+In PyCharm, set the interpreter to `.venv\Scripts\python.exe`, mark `src` as a
+Sources Root if needed, and run `python -m qsym`.
 
 ## Roadmap
 
-See `ROADMAP.md` for future milestones including repeated-shot histograms,
-custom initial states, circuit editing, Qiskit interoperability, noise channels,
-density matrices, multi-qubit states, algorithms, OpenQASM, and packaged Windows
-executables.
+See `ROADMAP.md` for planned milestones: repeated-shot histograms, custom
+initial states, circuit editing, Qiskit interoperability, noise channels,
+density matrices, multi-qubit states, OpenQASM, and packaged Windows executables.
